@@ -1,11 +1,14 @@
 import { useState } from "react"
 import { motion } from "motion/react"
-import { ArrowRightIcon, FolderGit2Icon, InboxIcon } from "lucide-react"
+import { ArrowRightIcon, CopyIcon, FolderGit2Icon, InboxIcon } from "lucide-react"
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Age, AuthorAvatar, CiStatus, DraftBadge, ReviewStatus } from "@/components/radar/status"
 import { DiffStat } from "@/components/radar/file-meta"
 import { PullRequestContextMenu } from "@/components/radar/pull-request-context-menu"
+import { copyToClipboard } from "@/lib/clipboard"
 import { groupByRepo, isBlocked, splitRepo } from "@/lib/pull-request-insights"
 import type { PullRequest } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -54,6 +57,28 @@ function ProjectNav({ groups, total, project, onProjectChange }: {
         </button>
       ))}
     </nav>
+  )
+}
+
+const pluralize = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
+
+function ListToolbar({ pullRequests }: { pullRequests: PullRequest[] }) {
+  const copyLinks = () =>
+    copyToClipboard(
+      pullRequests.map((pullRequest) => pullRequest.url).join("\n"),
+      `${pluralize(pullRequests.length, "PR link")} copied`,
+    )
+
+  return (
+    <div className="flex items-center justify-between border-b px-4 py-1">
+      <span className="text-xs text-muted-foreground tabular-nums">{pluralize(pullRequests.length, "pull request")}</span>
+      <Tooltip>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Copy all PR links" onClick={copyLinks} />}>
+          <CopyIcon />
+        </TooltipTrigger>
+        <TooltipContent side="left">Copy all PR links</TooltipContent>
+      </Tooltip>
+    </div>
   )
 }
 
@@ -113,6 +138,7 @@ export function InboxView({ pullRequests, project, onProjectChange, onOpen, now 
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <ProjectNav groups={groups} total={pullRequests.length} project={project} onProjectChange={onProjectChange} />
       <section className="min-w-0 flex-1">
+        <ListToolbar pullRequests={visibleGroups.flatMap((group) => group.pullRequests)} />
         <Accordion multiple value={openRepos} onValueChange={(value) => handleOpenChange(value as string[])}>
           {visibleGroups.map((group) => {
             const { owner, name } = splitRepo(group.repo)

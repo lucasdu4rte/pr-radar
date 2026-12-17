@@ -1,4 +1,4 @@
-import type { PullRequest, PullRequestRole } from "@/lib/types"
+import type { PullRequest, PullRequestAuthor, PullRequestRole } from "@/lib/types"
 
 const HOUR_MS = 3_600_000
 const STALE_REVIEW_HOURS = 48
@@ -41,6 +41,11 @@ export function matchesQuery(pullRequest: PullRequest, query: string) {
 
 export function byRole(pullRequests: PullRequest[], role: RoleFilter) {
   return role === "all" ? pullRequests : pullRequests.filter((pullRequest) => pullRequest.role === role)
+}
+
+export function authorsOf(pullRequests: PullRequest[]): PullRequestAuthor[] {
+  const authors = new Map(pullRequests.map(({ author }) => [author.login, author]))
+  return [...authors.values()].sort((a, b) => a.login.localeCompare(b.login))
 }
 
 export function groupByRepo(pullRequests: PullRequest[]): RepoGroup[] {

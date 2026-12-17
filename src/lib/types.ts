@@ -10,6 +10,8 @@ export type ReviewState = "approved" | "changes" | "required" | "none"
 
 export type PullRequestRole = "mine" | "review"
 
+export type PullRequestAuthor = { login: string; avatarUrl: string }
+
 export type PullRequest = {
   id: string
   number: number
@@ -25,7 +27,7 @@ export type PullRequest = {
   additions: number
   deletions: number
   comments: number
-  author: { login: string; avatarUrl: string }
+  author: PullRequestAuthor
   role: PullRequestRole
   ci: CiState
   review: ReviewState
