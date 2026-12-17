@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { GitPullRequestIcon, InboxIcon, RefreshCwIcon, SearchIcon, TargetIcon } from "lucide-react"
 
 import { AccountPicker, accountKey } from "@/components/radar/account-picker"
+import { AuthorFilter } from "@/components/radar/author-filter"
 import { FocusView } from "@/components/radar/focus-view"
 import { InboxView } from "@/components/radar/inbox-view"
 import { PullRequestSheet } from "@/components/radar/pull-request-sheet"
@@ -13,7 +14,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { listAccounts } from "@/lib/github/client"
 import { fetchPullRequests } from "@/lib/github/pull-requests"
-import { ageLabel, byRole, matchesQuery, type RoleFilter } from "@/lib/pull-request-insights"
+import { ageLabel, authorsOf, byRole, matchesQuery, type RoleFilter } from "@/lib/pull-request-insights"
 import type { Account, PullRequest, PullRequestsResponse } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -129,7 +130,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry?: () => voi
 export function RadarApp() {
   const now = useNow()
   const [filters, setFilters] = useRadarFilters()
-  const { view, role: roleFilter, query, hideDrafts, project } = filters
+  const { view, role: roleFilter, query, author, hideDrafts, project } = filters
   const { accounts, selected, error: accountsError } = useAccounts(filters.account, filters.host)
   const { data, loading, error, reload, markApproved, markCiRunning } = usePullRequests(selected)
 
@@ -147,10 +148,14 @@ export function RadarApp() {
   const visible = useMemo(
     () =>
       (data?.pullRequests ?? []).filter(
-        (pullRequest) => (!hideDrafts || !pullRequest.isDraft) && matchesQuery(pullRequest, query),
+        (pullRequest) =>
+          (!hideDrafts || !pullRequest.isDraft) &&
+          (!author || pullRequest.author.login === author) &&
+          matchesQuery(pullRequest, query),
       ),
-    [data, hideDrafts, query],
+    [data, hideDrafts, author, query],
   )
+  const authors = useMemo(() => authorsOf(data?.pullRequests ?? []), [data])
   const counts = { review: byRole(visible, "review").length, mine: byRole(visible, "mine").length, all: visible.length }
   const inboxPullRequests = byRole(visible, roleFilter)
   const activeProject = project && inboxPullRequests.some((pullRequest) => pullRequest.repo === project) ? project : null
@@ -165,7 +170,7 @@ export function RadarApp() {
 
   const changeAccount = (account: Account) => {
     storeAccount(account)
-    setFilters({ account: account.login, host: account.host, project: null, pullRequest: null })
+    setFilters({ account: account.login, host: account.host, project: null, author: null, pullRequest: null })
   }
 
   if (accountsError) return <ErrorState message={`gh auth status failed: ${accountsError}`} />
@@ -226,6 +231,8 @@ export function RadarApp() {
           />
           <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border px-1.5 font-mono text-[11px] text-muted-foreground">/</kbd>
         </label>
+
+        <AuthorFilter authors={authors} selected={author} onSelect={(login) => setFilters({ author: login })} />
 
         <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
           <Switch checked={hideDrafts} onCheckedChange={(checked) => setFilters({ hideDrafts: checked })} />

@@ -11,6 +11,7 @@ export type RadarFilters = {
   view: View
   role: RoleFilter
   query: string
+  author: string | null
   hideDrafts: boolean
   project: string | null
   account: string | null
@@ -33,6 +34,7 @@ function parse(params: URLSearchParams): RadarFilters {
     view: oneOf(params.get("view"), VIEWS, "inbox"),
     role: oneOf(params.get("role"), ROLES, "review"),
     query: params.get("q") ?? "",
+    author: params.get("author"),
     hideDrafts: params.get("drafts") === "hide",
     project: params.get("project"),
     account: params.get("account"),
@@ -51,6 +53,7 @@ function serialize(filters: RadarFilters) {
   if (filters.role !== "review") params.set("role", filters.role)
   if (filters.project) params.set("project", filters.project)
   if (filters.query) params.set("q", filters.query)
+  if (filters.author) params.set("author", filters.author)
   if (filters.hideDrafts) params.set("drafts", "hide")
   if (filters.pullRequest) params.set("pr", filters.pullRequest)
   if (filters.pullRequest && filters.sheetTab !== "summary") params.set("tab", filters.sheetTab)
