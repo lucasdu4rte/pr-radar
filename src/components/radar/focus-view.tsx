@@ -4,18 +4,20 @@ import { CircleAlertIcon, ClockIcon, EyeIcon, GitMergeIcon, type LucideIcon } fr
 import { Age, AuthorAvatar, CiStatus, DraftBadge, ReviewStatus } from "@/components/radar/status"
 import { DiffStat } from "@/components/radar/file-meta"
 import { PullRequestContextMenu } from "@/components/radar/pull-request-context-menu"
-import { type FocusBucketKey, focusBuckets } from "@/lib/pull-request-insights"
+import { type AgeField, ageFieldFor, type FocusBucketKey, focusBuckets, type SortMode } from "@/lib/pull-request-insights"
 import type { PullRequest } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const BUCKETS: { key: FocusBucketKey; title: string; hint: string; icon: LucideIcon; tone: string }[] = [
-  { key: "review", title: "Waiting for your review", hint: "Oldest first. Orange = waiting for more than 2 days.", icon: EyeIcon, tone: "text-blue-600 dark:text-blue-400" },
+  { key: "review", title: "Waiting for your review", hint: "Oldest first by default. Orange = waiting for more than 2 days.", icon: EyeIcon, tone: "text-blue-600 dark:text-blue-400" },
   { key: "blocked", title: "Your blocked PRs", hint: "CI failed or changes were requested.", icon: CircleAlertIcon, tone: "text-red-600 dark:text-red-400" },
   { key: "ready", title: "Ready to merge", hint: "CI passed and review approved.", icon: GitMergeIcon, tone: "text-emerald-600 dark:text-emerald-400" },
   { key: "waiting", title: "Waiting on others", hint: "CI running, review missing or still a draft.", icon: ClockIcon, tone: "text-amber-600 dark:text-amber-400" },
 ]
 
-function FocusCard({ pullRequest, index, onOpen, now }: { pullRequest: PullRequest; index: number; onOpen: () => void; now: number }) {
+const UPDATED_AGE_HINT = "Ages show the time since the last update."
+
+function FocusCard({ pullRequest, ageField, index, onOpen, now }: { pullRequest: PullRequest; ageField: AgeField; index: number; onOpen: () => void; now: number }) {
   return (
     <motion.button
       initial={{ opacity: 0, y: 8 }}
@@ -38,15 +40,16 @@ function FocusCard({ pullRequest, index, onOpen, now }: { pullRequest: PullReque
         <ReviewStatus pullRequest={pullRequest} />
         <DiffStat additions={pullRequest.additions} deletions={pullRequest.deletions} />
         <span className="ml-auto">
-          <Age pullRequest={pullRequest} now={now} />
+          <Age pullRequest={pullRequest} now={now} field={ageField} />
         </span>
       </span>
     </motion.button>
   )
 }
 
-export function FocusView({ pullRequests, onOpen, now }: { pullRequests: PullRequest[]; onOpen: (pullRequest: PullRequest) => void; now: number }) {
-  const buckets = focusBuckets(pullRequests)
+export function FocusView({ pullRequests, sort, onOpen, now }: { pullRequests: PullRequest[]; sort: SortMode; onOpen: (pullRequest: PullRequest) => void; now: number }) {
+  const buckets = focusBuckets(pullRequests, sort)
+  const ageField = ageFieldFor(sort)
   let cardIndex = 0
 
   return (
@@ -59,13 +62,13 @@ export function FocusView({ pullRequests, onOpen, now }: { pullRequests: PullReq
               {title}
               <span className="ml-auto rounded-full bg-muted px-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">{buckets[key].length}</span>
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{key === "review" && ageField === "updatedAt" ? UPDATED_AGE_HINT : hint}</p>
           </header>
           <div className="flex flex-col gap-2 p-2">
             {buckets[key].length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Nothing in this queue.</p>}
             {buckets[key].map((pullRequest) => (
               <PullRequestContextMenu key={pullRequest.id} pullRequest={pullRequest}>
-                <FocusCard pullRequest={pullRequest} index={cardIndex++} onOpen={() => onOpen(pullRequest)} now={now} />
+                <FocusCard pullRequest={pullRequest} ageField={ageField} index={cardIndex++} onOpen={() => onOpen(pullRequest)} now={now} />
               </PullRequestContextMenu>
             ))}
           </div>

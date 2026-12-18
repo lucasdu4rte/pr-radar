@@ -7,6 +7,7 @@ import { AuthorFilter } from "@/components/radar/author-filter"
 import { FocusView } from "@/components/radar/focus-view"
 import { InboxView } from "@/components/radar/inbox-view"
 import { PullRequestSheet } from "@/components/radar/pull-request-sheet"
+import { SortMenu } from "@/components/radar/sort-menu"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -130,7 +131,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry?: () => voi
 export function RadarApp() {
   const now = useNow()
   const [filters, setFilters] = useRadarFilters()
-  const { view, role: roleFilter, query, author, hideDrafts, project } = filters
+  const { view, role: roleFilter, query, author, hideDrafts, sort, project } = filters
   const { accounts, selected, error: accountsError } = useAccounts(filters.account, filters.host)
   const { data, loading, error, reload, markApproved, markCiRunning } = usePullRequests(selected)
 
@@ -219,7 +220,7 @@ export function RadarApp() {
           </Tabs>
         )}
 
-        <label className="relative min-w-48 flex-1">
+        <label className="relative min-w-36 flex-1">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="pr-search"
@@ -233,6 +234,8 @@ export function RadarApp() {
         </label>
 
         <AuthorFilter authors={authors} selected={author} onSelect={(login) => setFilters({ author: login })} />
+
+        <SortMenu selected={sort} onSelect={(next) => setFilters({ sort: next })} />
 
         <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
           <Switch checked={hideDrafts} onCheckedChange={(checked) => setFilters({ hideDrafts: checked })} />
@@ -249,9 +252,9 @@ export function RadarApp() {
         {error && !data && <ErrorState message={error} onRetry={reload} />}
         {!error && !data && <LoadingRows />}
         {data && view === "inbox" && (
-          <InboxView pullRequests={inboxPullRequests} project={activeProject} onProjectChange={(repo) => setFilters({ project: repo })} onOpen={openSheet} now={now} />
+          <InboxView pullRequests={inboxPullRequests} sort={sort} project={activeProject} onProjectChange={(repo) => setFilters({ project: repo })} onOpen={openSheet} now={now} />
         )}
-        {data && view === "focus" && <FocusView pullRequests={visible} onOpen={openSheet} now={now} />}
+        {data && view === "focus" && <FocusView pullRequests={visible} sort={sort} onOpen={openSheet} now={now} />}
       </main>
 
       {selected && (

@@ -9,12 +9,13 @@ import { Age, AuthorAvatar, CiStatus, DraftBadge, ReviewStatus } from "@/compone
 import { DiffStat } from "@/components/radar/file-meta"
 import { PullRequestContextMenu } from "@/components/radar/pull-request-context-menu"
 import { copyToClipboard } from "@/lib/clipboard"
-import { groupByRepo, isBlocked, splitRepo } from "@/lib/pull-request-insights"
+import { type AgeField, ageFieldFor, groupByRepo, isBlocked, type SortMode, splitRepo } from "@/lib/pull-request-insights"
 import type { PullRequest } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 type InboxViewProps = {
   pullRequests: PullRequest[]
+  sort: SortMode
   project: string | null
   onProjectChange: (repo: string | null) => void
   onOpen: (pullRequest: PullRequest) => void
@@ -82,7 +83,7 @@ function ListToolbar({ pullRequests }: { pullRequests: PullRequest[] }) {
   )
 }
 
-function PullRequestRow({ pullRequest, index, onOpen, now }: { pullRequest: PullRequest; index: number; onOpen: () => void; now: number }) {
+function PullRequestRow({ pullRequest, ageField, index, onOpen, now }: { pullRequest: PullRequest; ageField: AgeField; index: number; onOpen: () => void; now: number }) {
   return (
     <motion.button
       initial={{ opacity: 0, y: 6 }}
@@ -112,14 +113,15 @@ function PullRequestRow({ pullRequest, index, onOpen, now }: { pullRequest: Pull
       </span>
       <AuthorAvatar login={pullRequest.author.login} avatarUrl={pullRequest.author.avatarUrl} />
       <span className="text-right">
-        <Age pullRequest={pullRequest} now={now} />
+        <Age pullRequest={pullRequest} now={now} field={ageField} />
       </span>
     </motion.button>
   )
 }
 
-export function InboxView({ pullRequests, project, onProjectChange, onOpen, now }: InboxViewProps) {
-  const groups = groupByRepo(pullRequests)
+export function InboxView({ pullRequests, sort, project, onProjectChange, onOpen, now }: InboxViewProps) {
+  const groups = groupByRepo(pullRequests, sort)
+  const ageField = ageFieldFor(sort)
   const visibleGroups = project ? groups.filter((group) => group.repo === project) : groups
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const openRepos = visibleGroups.map((group) => group.repo).filter((repo) => !collapsed.has(repo))
@@ -160,7 +162,7 @@ export function InboxView({ pullRequests, project, onProjectChange, onOpen, now 
                 <AccordionContent className="pb-0">
                   {group.pullRequests.map((pullRequest) => (
                     <PullRequestContextMenu key={pullRequest.id} pullRequest={pullRequest}>
-                      <PullRequestRow pullRequest={pullRequest} index={rowIndex++} onOpen={() => onOpen(pullRequest)} now={now} />
+                      <PullRequestRow pullRequest={pullRequest} ageField={ageField} index={rowIndex++} onOpen={() => onOpen(pullRequest)} now={now} />
                     </PullRequestContextMenu>
                   ))}
                 </AccordionContent>

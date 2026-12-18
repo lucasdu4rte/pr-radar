@@ -11,6 +11,7 @@ A macOS desktop app (Tauri) that lists your open pull requests and the reviews r
 - **Multiple gh accounts.** Switch between every account logged into `gh`. Each one uses its own token, so switching in the app doesn't change the active account in your terminal.
 - **Inbox and Focus views.** Inbox groups PRs by repository. Focus splits them into "waiting for your review", "your blocked PRs", "ready to merge" and "waiting on others".
 - **Filters.** Show PRs to review, your own PRs, or all of them, with search, an author picker and a toggle to hide drafts.
+- **Sorting.** Newest, oldest, recently or least recently updated, smallest or largest diff, in both views.
 - **Diffs in the app.** Syntax highlighting (Shiki) and a file tree or flat list.
 - **Approve without leaving the app,** with an optional comment.
 - **Open in VS Code.** Checks out the PR in a separate git worktree under `~/.pr-radar/worktrees`, so your clone stays untouched.
