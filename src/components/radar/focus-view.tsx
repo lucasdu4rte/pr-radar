@@ -4,7 +4,7 @@ import { CircleAlertIcon, ClockIcon, EyeIcon, GitMergeIcon, type LucideIcon } fr
 import { Age, AuthorAvatar, CiStatus, DraftBadge, ReviewStatus } from "@/components/radar/status"
 import { DiffStat } from "@/components/radar/file-meta"
 import { PullRequestContextMenu } from "@/components/radar/pull-request-context-menu"
-import { ageFieldFor, type FocusBucketKey, focusBuckets, type SortMode } from "@/lib/pull-request-insights"
+import { type AgeField, ageFieldFor, type FocusBucketKey, focusBuckets, type SortMode } from "@/lib/pull-request-insights"
 import type { PullRequest } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -17,7 +17,7 @@ const BUCKETS: { key: FocusBucketKey; title: string; hint: string; icon: LucideI
 
 const UPDATED_AGE_HINT = "Ages show the time since the last update."
 
-function FocusCard({ pullRequest, sort, index, onOpen, now }: { pullRequest: PullRequest; sort: SortMode; index: number; onOpen: () => void; now: number }) {
+function FocusCard({ pullRequest, ageField, index, onOpen, now }: { pullRequest: PullRequest; ageField: AgeField; index: number; onOpen: () => void; now: number }) {
   return (
     <motion.button
       initial={{ opacity: 0, y: 8 }}
@@ -40,7 +40,7 @@ function FocusCard({ pullRequest, sort, index, onOpen, now }: { pullRequest: Pul
         <ReviewStatus pullRequest={pullRequest} />
         <DiffStat additions={pullRequest.additions} deletions={pullRequest.deletions} />
         <span className="ml-auto">
-          <Age pullRequest={pullRequest} now={now} field={ageFieldFor(sort)} />
+          <Age pullRequest={pullRequest} now={now} field={ageField} />
         </span>
       </span>
     </motion.button>
@@ -49,7 +49,7 @@ function FocusCard({ pullRequest, sort, index, onOpen, now }: { pullRequest: Pul
 
 export function FocusView({ pullRequests, sort, onOpen, now }: { pullRequests: PullRequest[]; sort: SortMode; onOpen: (pullRequest: PullRequest) => void; now: number }) {
   const buckets = focusBuckets(pullRequests, sort)
-  const showsUpdatedAge = ageFieldFor(sort) === "updatedAt"
+  const ageField = ageFieldFor(sort)
   let cardIndex = 0
 
   return (
@@ -62,13 +62,13 @@ export function FocusView({ pullRequests, sort, onOpen, now }: { pullRequests: P
               {title}
               <span className="ml-auto rounded-full bg-muted px-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">{buckets[key].length}</span>
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">{key === "review" && showsUpdatedAge ? UPDATED_AGE_HINT : hint}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{key === "review" && ageField === "updatedAt" ? UPDATED_AGE_HINT : hint}</p>
           </header>
           <div className="flex flex-col gap-2 p-2">
             {buckets[key].length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Nothing in this queue.</p>}
             {buckets[key].map((pullRequest) => (
               <PullRequestContextMenu key={pullRequest.id} pullRequest={pullRequest}>
-                <FocusCard pullRequest={pullRequest} sort={sort} index={cardIndex++} onOpen={() => onOpen(pullRequest)} now={now} />
+                <FocusCard pullRequest={pullRequest} ageField={ageField} index={cardIndex++} onOpen={() => onOpen(pullRequest)} now={now} />
               </PullRequestContextMenu>
             ))}
           </div>
