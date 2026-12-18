@@ -171,7 +171,7 @@ export function PullRequestFiles({ account, pullRequest }: { account: Account; p
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-[230px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-[230px_minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)]">
       <FileNav files={data.files} />
       <div className="flex min-w-0 flex-col gap-3">
         {data.truncated && (

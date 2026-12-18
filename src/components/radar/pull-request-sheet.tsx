@@ -246,63 +246,65 @@ function PullRequestDetails({ pullRequest, account, now, tab, onTabChange, onApp
         </Button>
       </SheetHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6">
-        <div className="flex flex-wrap items-center gap-2">
-          {canApprove && !approving && (
-            <Button className="bg-emerald-600 text-white hover:bg-emerald-600/90" onClick={() => setApproving(true)}>
-              <ThumbsUpIcon />
-              Approve
+      <div data-scroll-container className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {canApprove && !approving && (
+              <Button className="bg-emerald-600 text-white hover:bg-emerald-600/90" onClick={() => setApproving(true)}>
+                <ThumbsUpIcon />
+                Approve
+              </Button>
+            )}
+            {pullRequest.viewerApproved && (
+              <Badge className="h-8 gap-1 bg-emerald-600/10 px-3 text-emerald-700 dark:text-emerald-400">
+                <CheckIcon />
+                You approved
+              </Badge>
+            )}
+            {pullRequest.ci === "fail" && (
+              <RerunFailedJobsButton pullRequest={pullRequest} account={account} onStarted={() => onRerunStarted(pullRequest.id)} />
+            )}
+            <Button variant="outline" render={<a href={pullRequest.url} target="_blank" rel="noreferrer" />}>
+              <ExternalLinkIcon />
+              Open on GitHub
             </Button>
-          )}
-          {pullRequest.viewerApproved && (
-            <Badge className="h-8 gap-1 bg-emerald-600/10 px-3 text-emerald-700 dark:text-emerald-400">
-              <CheckIcon />
-              You approved
-            </Badge>
-          )}
-          {pullRequest.ci === "fail" && (
-            <RerunFailedJobsButton pullRequest={pullRequest} account={account} onStarted={() => onRerunStarted(pullRequest.id)} />
-          )}
-          <Button variant="outline" render={<a href={pullRequest.url} target="_blank" rel="noreferrer" />}>
-            <ExternalLinkIcon />
-            Open on GitHub
-          </Button>
+          </div>
+
+          <AnimatePresence>
+            {approving && (
+              <ApproveForm
+                pullRequest={pullRequest}
+                account={account}
+                onCancel={() => setApproving(false)}
+                onDone={() => {
+                  setApproving(false)
+                  onApproved(pullRequest.id)
+                }}
+              />
+            )}
+          </AnimatePresence>
+
+          <Tabs value={tab} onValueChange={(value) => onTabChange(value as SheetTab)} className="gap-4">
+            <TabsList>
+              <TabsTrigger value="summary" className="px-3">
+                Summary
+              </TabsTrigger>
+              <TabsTrigger value="files" className="px-3">
+                <FileDiffIcon />
+                Files
+                {files && (
+                  <span className="rounded-full bg-muted px-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">{files.files.length}</span>
+                )}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="summary">
+              <SummaryTab pullRequest={pullRequest} account={account} now={now} />
+            </TabsContent>
+            <TabsContent value="files">
+              <PullRequestFiles pullRequest={pullRequest} account={account} />
+            </TabsContent>
+          </Tabs>
         </div>
-
-        <AnimatePresence>
-          {approving && (
-            <ApproveForm
-              pullRequest={pullRequest}
-              account={account}
-              onCancel={() => setApproving(false)}
-              onDone={() => {
-                setApproving(false)
-                onApproved(pullRequest.id)
-              }}
-            />
-          )}
-        </AnimatePresence>
-
-        <Tabs value={tab} onValueChange={(value) => onTabChange(value as SheetTab)} className="gap-4">
-          <TabsList>
-            <TabsTrigger value="summary" className="px-3">
-              Summary
-            </TabsTrigger>
-            <TabsTrigger value="files" className="px-3">
-              <FileDiffIcon />
-              Files
-              {files && (
-                <span className="rounded-full bg-muted px-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">{files.files.length}</span>
-              )}
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="summary">
-            <SummaryTab pullRequest={pullRequest} account={account} now={now} />
-          </TabsContent>
-          <TabsContent value="files">
-            <PullRequestFiles pullRequest={pullRequest} account={account} />
-          </TabsContent>
-        </Tabs>
       </div>
     </>
   )
