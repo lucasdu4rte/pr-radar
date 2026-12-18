@@ -13,6 +13,7 @@ const DEMO_ACCOUNTS: Account[] = [
 type DemoSeed = Pick<PullRequest, "repo" | "number" | "title" | "headRef" | "additions" | "deletions" | "role" | "ci" | "review"> & {
   author: string
   ageHours: number
+  updatedHoursAgo?: number
   draft?: boolean
   approvals?: number
   baseRef?: string
@@ -21,15 +22,15 @@ type DemoSeed = Pick<PullRequest, "repo" | "number" | "title" | "headRef" | "add
 const SEEDS: DemoSeed[] = [
   { repo: "acme/storefront", number: 412, title: "Checkout: keep cart items when the session expires", headRef: "fix/cart-session", additions: 184, deletions: 37, role: "review", ci: "pass", review: "required", author: "mira-dev", ageHours: 5 },
   { repo: "acme/storefront", number: 409, title: "Add Apple Pay to the payment step", headRef: "feat/apple-pay", baseRef: "develop", additions: 1240, deletions: 96, role: "review", ci: "pending", review: "required", author: "joao-s", ageHours: 30 },
-  { repo: "acme/storefront", number: 401, title: "Product page: lazy load the reviews section", headRef: "perf/lazy-reviews", additions: 88, deletions: 140, role: "review", ci: "pass", review: "required", author: "lin-chen", ageHours: 76 },
+  { repo: "acme/storefront", number: 401, title: "Product page: lazy load the reviews section", headRef: "perf/lazy-reviews", additions: 88, deletions: 140, role: "review", ci: "pass", review: "required", author: "lin-chen", ageHours: 76, updatedHoursAgo: 2 },
   { repo: "acme/storefront", number: 415, title: "Search: typo tolerance and synonyms", headRef: "feat/fuzzy-search", additions: 532, deletions: 41, role: "mine", ci: "pass", review: "approved", author: "octocat", ageHours: 20, approvals: 2 },
-  { repo: "acme/api", number: 88, title: "Rate limit public endpoints per API key", headRef: "feat/rate-limit", additions: 310, deletions: 12, role: "review", ci: "fail", review: "required", author: "sam-ops", ageHours: 54 },
-  { repo: "acme/api", number: 91, title: "Orders: idempotent retries on webhook delivery", headRef: "fix/webhook-retries", baseRef: "release/2.4", additions: 146, deletions: 58, role: "mine", ci: "fail", review: "changes", author: "octocat", ageHours: 26 },
+  { repo: "acme/api", number: 88, title: "Rate limit public endpoints per API key", headRef: "feat/rate-limit", additions: 310, deletions: 12, role: "review", ci: "fail", review: "required", author: "sam-ops", ageHours: 54, updatedHoursAgo: 28 },
+  { repo: "acme/api", number: 91, title: "Orders: idempotent retries on webhook delivery", headRef: "fix/webhook-retries", baseRef: "release/2.4", additions: 146, deletions: 58, role: "mine", ci: "fail", review: "changes", author: "octocat", ageHours: 26, updatedHoursAgo: 7 },
   { repo: "acme/api", number: 93, title: "Upgrade to Postgres 18 and drop legacy indexes", headRef: "chore/pg18", additions: 64, deletions: 210, role: "mine", ci: "pending", review: "required", author: "octocat", ageHours: 3 },
   { repo: "acme/design-system", number: 57, title: "Button: loading state and icon-only size", headRef: "feat/button-loading", additions: 221, deletions: 18, role: "review", ci: "pass", review: "required", author: "ana-ui", ageHours: 9 },
   { repo: "acme/design-system", number: 55, title: "Dark mode tokens for charts", headRef: "feat/chart-tokens", additions: 98, deletions: 22, role: "mine", ci: "pass", review: "none", author: "octocat", ageHours: 60, draft: true },
-  { repo: "acme/mobile", number: 230, title: "Offline queue for push notification receipts", headRef: "feat/offline-receipts", additions: 702, deletions: 133, role: "review", ci: "pass", review: "approved", author: "kofi-a", ageHours: 120, approvals: 1 },
-  { repo: "octocat/dotfiles", number: 12, title: "fish: lazy load fnm and add git aliases", headRef: "fish-fnm", additions: 42, deletions: 9, role: "mine", ci: "none", review: "none", author: "octocat", ageHours: 200 },
+  { repo: "acme/mobile", number: 230, title: "Offline queue for push notification receipts", headRef: "feat/offline-receipts", additions: 702, deletions: 133, role: "review", ci: "pass", review: "approved", author: "kofi-a", ageHours: 120, updatedHoursAgo: 1, approvals: 1 },
+  { repo: "octocat/dotfiles", number: 12, title: "fish: lazy load fnm and add git aliases", headRef: "fish-fnm", additions: 42, deletions: 9, role: "mine", ci: "none", review: "none", author: "octocat", ageHours: 200, updatedHoursAgo: 170 },
 ]
 
 function toPullRequest(seed: DemoSeed, index: number, now: number): PullRequest {
@@ -42,7 +43,7 @@ function toPullRequest(seed: DemoSeed, index: number, now: number): PullRequest 
     repo: seed.repo,
     isDraft: Boolean(seed.draft),
     createdAt,
-    updatedAt: createdAt,
+    updatedAt: new Date(now - (seed.updatedHoursAgo ?? seed.ageHours) * HOUR).toISOString(),
     headRef: seed.headRef,
     headSha: `demo-sha-${index}`,
     baseRef: seed.baseRef ?? "main",

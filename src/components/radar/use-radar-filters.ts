@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react"
 
 import { isDemo } from "@/lib/demo"
-import type { RoleFilter } from "@/lib/pull-request-insights"
+import { SORT_MODES, type RoleFilter, type SortMode } from "@/lib/pull-request-insights"
 
 export type View = "inbox" | "focus"
 
@@ -13,6 +13,7 @@ export type RadarFilters = {
   query: string
   author: string | null
   hideDrafts: boolean
+  sort: SortMode
   project: string | null
   account: string | null
   host: string | null
@@ -25,7 +26,7 @@ const VIEWS: View[] = ["inbox", "focus"]
 const ROLES: RoleFilter[] = ["review", "mine", "all"]
 const SHEET_TABS: SheetTab[] = ["summary", "files"]
 
-function oneOf<T extends string>(value: string | null, allowed: T[], fallback: T): T {
+function oneOf<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback
 }
 
@@ -36,6 +37,7 @@ function parse(params: URLSearchParams): RadarFilters {
     query: params.get("q") ?? "",
     author: params.get("author"),
     hideDrafts: params.get("drafts") === "hide",
+    sort: oneOf(params.get("sort"), SORT_MODES, "default"),
     project: params.get("project"),
     account: params.get("account"),
     host: params.get("host"),
@@ -55,6 +57,7 @@ function serialize(filters: RadarFilters) {
   if (filters.query) params.set("q", filters.query)
   if (filters.author) params.set("author", filters.author)
   if (filters.hideDrafts) params.set("drafts", "hide")
+  if (filters.sort !== "default") params.set("sort", filters.sort)
   if (filters.pullRequest) params.set("pr", filters.pullRequest)
   if (filters.pullRequest && filters.sheetTab !== "summary") params.set("tab", filters.sheetTab)
   return params.toString()

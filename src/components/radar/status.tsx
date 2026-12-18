@@ -88,14 +88,15 @@ export function AuthorAvatar({ login, avatarUrl, className }: { login: string; a
   )
 }
 
-export function Age({ pullRequest, now }: { pullRequest: PullRequest; now: number }) {
+export function Age({ pullRequest, now, field = "createdAt" }: { pullRequest: PullRequest; now: number; field?: "createdAt" | "updatedAt" }) {
   const stale = isStaleReview(pullRequest, now)
+  const title = [field === "updatedAt" && "Time since the last update", stale && "Waiting for review for more than 2 days"].filter(Boolean).join(" · ")
   return (
     <span
-      title={stale ? "Waiting for review for more than 2 days" : undefined}
+      title={title || undefined}
       className={cn("font-mono text-xs tabular-nums", stale ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}
     >
-      {ageLabel(pullRequest.createdAt, now)}
+      {ageLabel(pullRequest[field], now)}
     </span>
   )
 }

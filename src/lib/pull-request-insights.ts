@@ -48,28 +48,47 @@ export function authorsOf(pullRequests: PullRequest[]): PullRequestAuthor[] {
   return [...authors.values()].sort((a, b) => a.login.localeCompare(b.login))
 }
 
-export function groupByRepo(pullRequests: PullRequest[]): RepoGroup[] {
+export const SORT_MODES = ["default", "newest", "oldest", "updated", "stale", "smallest", "largest"] as const
+
+export type SortMode = (typeof SORT_MODES)[number]
+
+const linesChanged = (pullRequest: PullRequest) => pullRequest.additions + pullRequest.deletions
+
+const COMPARE_BY_SORT: Record<Exclude<SortMode, "default">, (a: PullRequest, b: PullRequest) => number> = {
+  newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
+  oldest: (a, b) => a.createdAt.localeCompare(b.createdAt),
+  updated: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
+  stale: (a, b) => a.updatedAt.localeCompare(b.updatedAt),
+  smallest: (a, b) => linesChanged(a) - linesChanged(b),
+  largest: (a, b) => linesChanged(b) - linesChanged(a),
+}
+
+export function sortPullRequests(pullRequests: PullRequest[], sort: SortMode) {
+  return sort === "default" ? pullRequests : [...pullRequests].sort(COMPARE_BY_SORT[sort])
+}
+
+export const ageFieldFor = (sort: SortMode) => (sort === "updated" || sort === "stale" ? "updatedAt" : "createdAt")
+
+/** By default the busiest repos come first; an explicit sort orders repos by their leading pull request. */
+export function groupByRepo(pullRequests: PullRequest[], sort: SortMode): RepoGroup[] {
   const groups = new Map<string, PullRequest[]>()
-  for (const pullRequest of pullRequests) {
+  for (const pullRequest of sortPullRequests(pullRequests, sort === "default" ? "newest" : sort)) {
     groups.set(pullRequest.repo, [...(groups.get(pullRequest.repo) ?? []), pullRequest])
   }
 
-  const newestFirst = (a: PullRequest, b: PullRequest) => b.createdAt.localeCompare(a.createdAt)
-  return [...groups.entries()]
-    .map(([repo, items]) => ({ repo, pullRequests: items.sort(newestFirst) }))
-    .sort((a, b) => b.pullRequests.length - a.pullRequests.length || a.repo.localeCompare(b.repo))
+  const byLeadingPullRequest = [...groups.entries()].map(([repo, items]) => ({ repo, pullRequests: items }))
+  if (sort !== "default") return byLeadingPullRequest
+  return byLeadingPullRequest.sort((a, b) => b.pullRequests.length - a.pullRequests.length || a.repo.localeCompare(b.repo))
 }
 
 export type FocusBucketKey = "review" | "blocked" | "ready" | "waiting"
 
-export function focusBuckets(pullRequests: PullRequest[]): Record<FocusBucketKey, PullRequest[]> {
-  const mine = pullRequests.filter((pullRequest) => pullRequest.role === "mine")
-  const oldestFirst = (a: PullRequest, b: PullRequest) => a.createdAt.localeCompare(b.createdAt)
+export function focusBuckets(pullRequests: PullRequest[], sort: SortMode): Record<FocusBucketKey, PullRequest[]> {
+  const mine = sortPullRequests(byRole(pullRequests, "mine"), sort)
+  const toReview = byRole(pullRequests, "review").filter((pullRequest) => !pullRequest.isDraft)
 
   return {
-    review: pullRequests
-      .filter((pullRequest) => pullRequest.role === "review" && !pullRequest.isDraft)
-      .sort(oldestFirst),
+    review: sortPullRequests(toReview, sort === "default" ? "oldest" : sort),
     blocked: mine.filter(isBlocked),
     ready: mine.filter((pullRequest) => !isBlocked(pullRequest) && isReadyToMerge(pullRequest)),
     waiting: mine.filter((pullRequest) => !isBlocked(pullRequest) && !isReadyToMerge(pullRequest)),
