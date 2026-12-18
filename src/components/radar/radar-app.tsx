@@ -220,7 +220,7 @@ export function RadarApp() {
           </Tabs>
         )}
 
-        <label className="relative min-w-40 flex-1">
+        <label className="relative min-w-36 flex-1">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="pr-search"
