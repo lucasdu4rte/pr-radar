@@ -3,7 +3,7 @@ import { CheckIcon, CircleAlertIcon, LoaderCircleIcon, MinusIcon, UsersIcon, XIc
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { ageLabel, isStaleReview } from "@/lib/pull-request-insights"
+import { type AgeField, ageLabel, isStaleReview } from "@/lib/pull-request-insights"
 import type { CiState, PullRequest } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -88,12 +88,16 @@ export function AuthorAvatar({ login, avatarUrl, className }: { login: string; a
   )
 }
 
-export function Age({ pullRequest, now, field = "createdAt" }: { pullRequest: PullRequest; now: number; field?: "createdAt" | "updatedAt" }) {
-  const stale = isStaleReview(pullRequest, now)
-  const title = [field === "updatedAt" && "Time since the last update", stale && "Waiting for review for more than 2 days"].filter(Boolean).join(" · ")
+function ageTitle(field: AgeField, stale: boolean) {
+  if (field === "updatedAt") return "Time since the last update"
+  return stale ? "Waiting for review for more than 2 days" : undefined
+}
+
+export function Age({ pullRequest, now, field = "createdAt" }: { pullRequest: PullRequest; now: number; field?: AgeField }) {
+  const stale = field === "createdAt" && isStaleReview(pullRequest, now)
   return (
     <span
-      title={title || undefined}
+      title={ageTitle(field, stale)}
       className={cn("font-mono text-xs tabular-nums", stale ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}
     >
       {ageLabel(pullRequest[field], now)}

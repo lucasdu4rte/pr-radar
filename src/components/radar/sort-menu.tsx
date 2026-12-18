@@ -15,7 +15,7 @@ const SORT_LABELS: Record<SortMode, string> = {
   newest: "Newest",
   oldest: "Oldest",
   updated: "Recently updated",
-  stale: "Least recently updated",
+  "least-updated": "Least recently updated",
   smallest: "Smallest diff",
   largest: "Largest diff",
 }

@@ -15,6 +15,8 @@ const BUCKETS: { key: FocusBucketKey; title: string; hint: string; icon: LucideI
   { key: "waiting", title: "Waiting on others", hint: "CI running, review missing or still a draft.", icon: ClockIcon, tone: "text-amber-600 dark:text-amber-400" },
 ]
 
+const UPDATED_AGE_HINT = "Ages show the time since the last update."
+
 function FocusCard({ pullRequest, sort, index, onOpen, now }: { pullRequest: PullRequest; sort: SortMode; index: number; onOpen: () => void; now: number }) {
   return (
     <motion.button
@@ -47,6 +49,7 @@ function FocusCard({ pullRequest, sort, index, onOpen, now }: { pullRequest: Pul
 
 export function FocusView({ pullRequests, sort, onOpen, now }: { pullRequests: PullRequest[]; sort: SortMode; onOpen: (pullRequest: PullRequest) => void; now: number }) {
   const buckets = focusBuckets(pullRequests, sort)
+  const showsUpdatedAge = ageFieldFor(sort) === "updatedAt"
   let cardIndex = 0
 
   return (
@@ -59,7 +62,7 @@ export function FocusView({ pullRequests, sort, onOpen, now }: { pullRequests: P
               {title}
               <span className="ml-auto rounded-full bg-muted px-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">{buckets[key].length}</span>
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{key === "review" && showsUpdatedAge ? UPDATED_AGE_HINT : hint}</p>
           </header>
           <div className="flex flex-col gap-2 p-2">
             {buckets[key].length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Nothing in this queue.</p>}
