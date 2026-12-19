@@ -20,6 +20,7 @@ import type { Account, PullRequest, PullRequestsResponse } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 import { pullRequestParam, useRadarFilters, type View } from "@/components/radar/use-radar-filters"
+import { viewerApprovedKey } from "@/components/radar/use-viewer-approved"
 
 const SELECTED_ACCOUNT_STORAGE_KEY = "pr-radar:account"
 const AUTO_REFRESH_MS = 5 * 60_000
@@ -83,8 +84,17 @@ function usePullRequests(account: Account | null) {
       },
     )
 
-  const markApproved = (pullRequestId: string) =>
-    updatePullRequest(pullRequestId, (pullRequest) => ({ viewerApproved: true, approvals: pullRequest.approvals + 1 }))
+  const restartRunningRefresh = () => {
+    if (queryClient.isFetching({ queryKey: pullRequestsKey(account) }) > 0) void query.refetch()
+  }
+
+  const markApproved = (pullRequestId: string) => {
+    queryClient.setQueryData(viewerApprovedKey(account, pullRequestId), true)
+    updatePullRequest(pullRequestId, (pullRequest) =>
+      pullRequest.viewerApproved ? {} : { viewerApproved: true, approvals: pullRequest.approvals + 1 },
+    )
+    restartRunningRefresh()
+  }
 
   const markCiRunning = (pullRequestId: string) => updatePullRequest(pullRequestId, () => ({ ci: "pending" }))
 
