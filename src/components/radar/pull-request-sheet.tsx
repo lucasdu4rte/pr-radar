@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { PullRequestFiles, usePullRequestFiles } from "@/components/radar/pull-request-files"
 import type { SheetTab } from "@/components/radar/use-radar-filters"
+import { useViewerApproved } from "@/components/radar/use-viewer-approved"
 import { Age, AuthorAvatar, CiStatus, ReviewStatus } from "@/components/radar/status"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
@@ -42,8 +43,9 @@ function ApproveForm({ pullRequest, account, onDone, onCancel }: {
   const submit = async () => {
     setSending(true)
     try {
-      await approvePullRequest(account, pullRequest.id, comment)
-      toast.success(`PR #${pullRequest.number} approved`)
+      const outcome = await approvePullRequest(account, pullRequest.id, comment)
+      if (outcome === "approved") toast.success(`PR #${pullRequest.number} approved`)
+      else toast.info(`You had already approved PR #${pullRequest.number}`, { description: "No new review was sent." })
       onDone()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't approve")
@@ -223,7 +225,8 @@ function SummaryTab({ pullRequest, account, now }: { pullRequest: PullRequest; a
 
 function PullRequestDetails({ pullRequest, account, now, tab, onTabChange, onApproved, onRerunStarted }: Omit<PullRequestSheetProps, "pullRequest" | "onClose"> & { pullRequest: PullRequest }) {
   const [approving, setApproving] = useState(false)
-  const canApprove = pullRequest.role === "review" && !pullRequest.viewerApproved
+  const viewerApproved = useViewerApproved(account, pullRequest)
+  const canApprove = pullRequest.role === "review" && !viewerApproved
   const { data: files } = usePullRequestFiles(account, pullRequest)
 
   return (
@@ -255,7 +258,7 @@ function PullRequestDetails({ pullRequest, account, now, tab, onTabChange, onApp
                 Approve
               </Button>
             )}
-            {pullRequest.viewerApproved && (
+            {viewerApproved && (
               <Badge className="h-8 gap-1 bg-emerald-600/10 px-3 text-emerald-700 dark:text-emerald-400">
                 <CheckIcon />
                 You approved
@@ -271,7 +274,7 @@ function PullRequestDetails({ pullRequest, account, now, tab, onTabChange, onApp
           </div>
 
           <AnimatePresence>
-            {approving && (
+            {canApprove && approving && (
               <ApproveForm
                 pullRequest={pullRequest}
                 account={account}

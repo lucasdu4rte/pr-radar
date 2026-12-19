@@ -37,9 +37,19 @@ const PULL_REQUESTS_QUERY = /* GraphQL */ `
     author { login avatarUrl }
     repository { nameWithOwner }
     comments { totalCount }
-    viewerLatestReview { state }
-    latestOpinionatedReviews(first: 30) { nodes { state } }
+    latestOpinionatedReviews(first: 30) { nodes { state author { login } } }
     commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+  }
+`
+
+const VIEWER_REVIEW_QUERY = /* GraphQL */ `
+  query ViewerReview($pullRequestId: ID!) {
+    viewer { login }
+    node(id: $pullRequestId) {
+      ... on PullRequest {
+        latestOpinionatedReviews(first: 30) { nodes { state author { login } } }
+      }
+    }
   }
 `
 
@@ -50,6 +60,8 @@ const APPROVE_MUTATION = /* GraphQL */ `
     }
   }
 `
+
+type RawReviews = { nodes: { state: string; author: { login: string } | null }[] }
 
 type RawPullRequest = {
   id: string
@@ -68,8 +80,7 @@ type RawPullRequest = {
   author: { login: string; avatarUrl: string } | null
   repository: { nameWithOwner: string }
   comments: { totalCount: number }
-  viewerLatestReview: { state: string } | null
-  latestOpinionatedReviews: { nodes: { state: string }[] }
+  latestOpinionatedReviews: RawReviews
   commits: { nodes: { commit: { statusCheckRollup: { state: string } | null } }[] }
 }
 
@@ -93,7 +104,11 @@ const REVIEW_BY_DECISION: Record<string, ReviewState> = {
   REVIEW_REQUIRED: "required",
 }
 
-function toPullRequest(raw: RawPullRequest, role: PullRequestRole): PullRequest {
+/** Opinionated reviews skip plain comments, so commenting after approving still counts as approved. */
+const hasApprovalFrom = (login: string, reviews: RawReviews) =>
+  reviews.nodes.some((review) => review.state === "APPROVED" && review.author?.login === login)
+
+function toPullRequest(raw: RawPullRequest, role: PullRequestRole, viewerLogin: string): PullRequest {
   const rollup = raw.commits.nodes[0]?.commit.statusCheckRollup?.state
   return {
     id: raw.id,
@@ -115,7 +130,7 @@ function toPullRequest(raw: RawPullRequest, role: PullRequestRole): PullRequest 
     ci: rollup ? (CI_BY_ROLLUP[rollup] ?? "none") : "none",
     review: raw.reviewDecision ? REVIEW_BY_DECISION[raw.reviewDecision] : "none",
     approvals: raw.latestOpinionatedReviews.nodes.filter((review) => review.state === "APPROVED").length,
-    viewerApproved: raw.viewerLatestReview?.state === "APPROVED",
+    viewerApproved: hasApprovalFrom(viewerLogin, raw.latestOpinionatedReviews),
   }
 }
 
@@ -129,11 +144,11 @@ export async function fetchPullRequests(account: Account): Promise<PullRequestsR
   })
 
   const byId = new Map<string, PullRequest>()
-  data.mine.nodes.filter(isPullRequest).forEach((node) => byId.set(node.id, toPullRequest(node, "mine")))
+  data.mine.nodes.filter(isPullRequest).forEach((node) => byId.set(node.id, toPullRequest(node, "mine", data.viewer.login)))
   data.review.nodes
     .filter(isPullRequest)
     .filter((node) => !byId.has(node.id))
-    .forEach((node) => byId.set(node.id, toPullRequest(node, "review")))
+    .forEach((node) => byId.set(node.id, toPullRequest(node, "review", data.viewer.login)))
 
   return { viewer: data.viewer, pullRequests: [...byId.values()], fetchedAt: new Date().toISOString() }
 }
@@ -174,9 +189,21 @@ export async function fetchPullRequestFiles(account: Account, repo: string, numb
   return { files, truncated: true }
 }
 
-export async function approvePullRequest(account: Account, pullRequestId: string, body: string) {
+export async function fetchViewerApproved(account: Account, pullRequestId: string) {
+  if (isDemo()) return false
+  const { viewer, node } = await graphql<{ viewer: { login: string }; node: { latestOpinionatedReviews: RawReviews } | null }>(
+    account,
+    VIEWER_REVIEW_QUERY,
+    { pullRequestId },
+  )
+  return node !== null && hasApprovalFrom(viewer.login, node.latestOpinionatedReviews)
+}
+
+export async function approvePullRequest(account: Account, pullRequestId: string, body: string): Promise<"approved" | "already-approved"> {
   if (isDemo()) throw new Error("Not available in demo mode")
+  if (await fetchViewerApproved(account, pullRequestId)) return "already-approved"
   await graphql(account, APPROVE_MUTATION, { pullRequestId, body: body.trim() || null })
+  return "approved"
 }
 
 const RERUNNABLE_CONCLUSIONS = new Set(["failure", "timed_out", "cancelled"])
